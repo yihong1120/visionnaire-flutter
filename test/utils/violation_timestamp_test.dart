@@ -1,31 +1,30 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
-import 'package:intl/intl.dart';
 import 'package:visionnaire/utils/violation_timestamp.dart';
 
 void main() {
-  setUpAll(() => initializeDateFormatting('fr'));
+  setUpAll(initializeDateFormatting);
 
-  test('formats equivalent Rust API timestamps in the viewer time zone', () {
-    final String display =
-        formatViolationTimestamp('2026-11-19T09:30:22.554Z', 'fr');
-    final DateTime local = DateTime.utc(2026, 11, 19, 9, 30, 22, 554).toLocal();
-
+  test('shows the same Taipei date and time for equivalent instants', () {
+    for (final value in [
+      '2026-12-04T16:01:02.005Z',
+      '2026-12-05T00:01:02.005+08:00',
+      '2026-12-04T08:01:02.005-08:00',
+    ]) {
+      expect(
+        formatViolationTimestamp(value, 'zh_TW'),
+        '2026年12月5日 00:01:02.005 台北時間（UTC+08:00）',
+      );
+    }
     expect(
-      formatViolationTimestamp('2026-11-19T09:30:22.554+00:00', 'fr'),
-      display,
+      formatViolationTimestamp('2026-12-05T03:16:23Z', 'fr'),
+      endsWith('11:16:23 Asia/Taipei (UTC+08:00)'),
     );
-    expect(
-      formatViolationTimestamp('2026-11-19T17:30:22.554+08:00', 'fr'),
-      display,
-    );
-    expect(display, startsWith(DateFormat.yMMMd('fr').format(local)));
-    expect(display, contains(DateFormat.Hms('fr').format(local)));
-    expect(display, matches(RegExp(r' UTC[+-]\d{2}:\d{2}$')));
   });
 
-  test('keeps empty and unparsed legacy values displayable', () {
-    expect(formatViolationTimestamp(null, 'fr'), '');
-    expect(formatViolationTimestamp('ancien relevé', 'fr'), 'ancien relevé');
+  test('keeps empty and ambiguous legacy values displayable', () {
+    for (final value in [null, 'ancien relevé', '2026-12-05 11:16:23']) {
+      expect(formatViolationTimestamp(value, 'fr'), value ?? '');
+    }
   });
 }
